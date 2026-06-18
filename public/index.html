@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Livestock Registry — Phase 1 Roadmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="/socket.io/socket.io.js"></script>
+<style>
+  :root{
+    --bg:#09090b;
+    --bg-2:#0c0c0f;
+    --card:#121215;
+    --card-hover:#16161a;
+    --border:#26262b;
+    --border-soft:#1d1d21;
+    --fg:#ededf0;
+    --fg-dim:#a1a1aa;
+    --fg-faint:#71717a;
+    --accent:#4ade80;
+    --accent-dim:#22c55e;
+    --accent-ghost:rgba(74,222,128,.10);
+    --blue:#60a5fa;
+    --blue-ghost:rgba(96,165,250,.09);
+    --blue-bd:rgba(96,165,250,.28);
+    --amber:#fbbf24;
+    --amber-ghost:rgba(251,191,36,.08);
+    --amber-bd:rgba(251,191,36,.26);
+    --radius:10px;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+    --ui:'Inter',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui);
+    font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(900px 500px at 80% -10%,rgba(74,222,128,.05),transparent 70%);}
+  .wrap{max-width:860px;margin:0 auto;padding:0 22px 140px;}
+  a{color:var(--accent)}
+
+  header{padding:46px 0 26px;}
+  .kick{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--accent);margin:0 0 14px;display:flex;align-items:center;gap:9px;}
+  .kick:before{content:"";width:26px;height:1px;background:var(--accent);opacity:.6;}
+  h1{font-size:33px;line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;font-weight:700;}
+  h1 .accent{color:var(--accent);}
+  .lede{font-size:16px;color:var(--fg-dim);margin:0;max-width:620px;}
+
+  .progwrap{position:sticky;top:0;z-index:30;background:rgba(9,9,11,.82);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--border-soft);
+    margin:22px -22px 0;padding:13px 22px;}
+  .progmeta{display:flex;justify-content:space-between;align-items:baseline;
+    font-family:var(--mono);font-size:12px;color:var(--fg-faint);margin-bottom:8px;}
+  .progmeta b{color:var(--fg);}
+  .progmeta .pct{color:var(--accent);}
+  .track{height:6px;background:#1c1c20;border-radius:99px;overflow:hidden;}
+  .fill{height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent-dim),var(--accent));
+    box-shadow:0 0 12px rgba(74,222,128,.4);transition:width .4s cubic-bezier(.4,0,.2,1);}
+
+  .controls{display:flex;gap:8px;margin:20px 0 6px;flex-wrap:wrap;align-items:center;}
+  .controls button{font-family:var(--ui);font-size:12.5px;font-weight:500;
+    border:1px solid var(--border);background:var(--card);color:var(--fg-dim);
+    padding:7px 13px;border-radius:8px;cursor:pointer;transition:.15s;}
+  .controls button:hover{background:var(--card-hover);color:var(--fg);border-color:#33333a;}
+  .controls .est{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--fg-faint);}
+
+  .howto{background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius);
+    padding:18px 20px;margin:20px 0 8px;}
+  .howto h3{font-family:var(--mono);font-size:11px;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--fg-faint);margin:0 0 9px;}
+  .howto p{margin:7px 0;color:var(--fg-dim);font-size:14.5px;}
+  .howto b{color:var(--fg);font-weight:600;}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-family:var(--mono);
+    font-size:11.5px;color:var(--fg-faint);}
+  .legend span{display:flex;align-items:center;gap:7px;}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block;}
+
+  .stage{margin-top:42px;}
+  .stage-head{display:flex;align-items:center;gap:13px;margin-bottom:5px;}
+  .stage-num{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;
+    color:var(--accent);background:var(--accent-ghost);border:1px solid var(--blue-bd);
+    border-color:rgba(74,222,128,.25);border-radius:6px;padding:4px 9px;flex:none;}
+  .stage-head h2{font-size:21px;letter-spacing:-.01em;margin:0;flex:1;font-weight:600;}
+  .stage-when{font-family:var(--mono);font-size:11.5px;color:var(--fg-faint);white-space:nowrap;}
+  .stage-rule{height:1px;background:linear-gradient(90deg,var(--border),transparent);margin:0 0 6px;}
+  .stage-why{font-size:14px;color:var(--fg-dim);margin:12px 0 6px;
+    padding-left:13px;border-left:2px solid var(--border);}
+
+  .task{background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius);
+    padding:15px 17px;margin:11px 0;transition:.18s;}
+  .task:hover{border-color:var(--border);background:var(--card-hover);}
+  .task.done{opacity:.5;}
+  .task.done:hover{opacity:.72;}
+  .task-top{display:flex;align-items:center;gap:12px;}
+  .task input[type=checkbox],.gatecheck input,.cbx{appearance:none;-webkit-appearance:none;
+    width:19px;height:19px;border:1.5px solid #3f3f46;border-radius:6px;background:transparent;
+    cursor:pointer;flex:none;position:relative;transition:.15s;margin:0;}
+  .task input[type=checkbox]:hover,.gatecheck input:hover{border-color:var(--accent);}
+  .task input[type=checkbox]:checked,.gatecheck input:checked{
+    background:var(--accent);border-color:var(--accent);}
+  .task input[type=checkbox]:checked:after,.gatecheck input:checked:after{
+    content:"";position:absolute;left:5.5px;top:2px;width:5px;height:9px;
+    border:solid #09090b;border-width:0 2px 2px 0;transform:rotate(45deg);}
+  .task-title{font-size:15px;font-weight:600;flex:1;letter-spacing:-.01em;}
+  .task.done .task-title{text-decoration:line-through;text-decoration-color:var(--fg-faint);
+    color:var(--fg-faint);}
+  .task-hrs{font-family:var(--mono);font-size:11px;color:var(--fg-dim);
+    border:1px solid var(--border);border-radius:6px;padding:3px 8px;white-space:nowrap;flex:none;}
+  .task-body{font-size:13.5px;color:var(--fg-dim);margin:10px 0 0 31px;}
+  .task-body ul{margin:7px 0;padding-left:18px;}
+  .task-body li{margin:4px 0;}
+  .task-body b{color:var(--fg);font-weight:600;}
+  .task-how{font-size:12.5px;color:var(--fg-dim);background:#0e0e11;
+    border:1px solid var(--border-soft);border-radius:8px;padding:9px 12px;margin-top:10px;}
+  .task-how b{color:var(--accent);font-weight:600;}
+
+  .callout{margin:11px 0 11px 31px;border-radius:var(--radius);padding:13px 15px;font-size:13.5px;
+    color:var(--fg-dim);}
+  .callout .ctag{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.12em;
+    text-transform:uppercase;display:flex;align-items:center;gap:7px;margin-bottom:7px;}
+  .callout .ctag:before{font-size:12px;}
+  .callout b{color:var(--fg);font-weight:600;}
+  .decision{background:var(--blue-ghost);border:1px solid var(--blue-bd);}
+  .decision .ctag{color:var(--blue);} .decision .ctag:before{content:"\25C7";}
+  .warn{background:var(--amber-ghost);border:1px solid var(--amber-bd);}
+  .warn .ctag{color:var(--amber);} .warn .ctag:before{content:"\26A0";}
+  .branch{margin-top:9px;display:flex;flex-direction:column;gap:6px;}
+  .branch div{padding-left:20px;position:relative;font-size:13px;color:var(--fg-dim);}
+  .branch div:before{content:"\21B3";position:absolute;left:2px;color:var(--fg-faint);}
+  .branch b{color:var(--fg);}
+
+  .gate{background:linear-gradient(180deg,var(--accent-ghost),transparent);
+    border:1px solid rgba(74,222,128,.22);border-radius:var(--radius);
+    padding:16px 19px;margin:18px 0 6px;}
+  .gate h3{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--accent);margin:0 0 9px;display:flex;align-items:center;gap:8px;}
+  .gate h3:before{content:"\25C6";}
+  .gate .crit{font-size:13.5px;color:var(--fg-dim);}
+  .gate .crit b{color:var(--fg);}
+  .gate ul{margin:8px 0 0;padding-left:19px;color:var(--fg-dim);font-size:13.5px;}
+  .gate li{margin:4px 0;}
+  .gatecheck{display:flex;align-items:center;gap:10px;margin-top:13px;
+    font-family:var(--mono);font-size:12.5px;color:var(--accent);font-weight:600;cursor:pointer;}
+  .gatecheck label{cursor:pointer;}
+
+  .milestone{display:flex;align-items:center;gap:14px;border-radius:var(--radius);
+    padding:15px 19px;margin:26px 0 6px;cursor:pointer;transition:.2s;
+    background:var(--card);border:1px solid var(--border);}
+  .milestone:hover{border-color:#3a3a42;}
+  .milestone.hit{background:var(--accent-ghost);border-color:rgba(74,222,128,.4);}
+  .milestone .mstar{font-size:16px;color:var(--fg-faint);transition:.2s;}
+  .milestone.hit .mstar{color:var(--accent);text-shadow:0 0 14px rgba(74,222,128,.6);}
+  .milestone .mtag{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--fg-faint);flex:none;}
+  .milestone.hit .mtag{color:var(--accent);}
+  .milestone .mtext{font-size:15px;font-weight:600;flex:1;letter-spacing:-.01em;}
+
+  .notes{margin:11px 0 2px 31px;}
+  .notes label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--fg-faint);display:block;margin-bottom:5px;}
+  .notes textarea{width:100%;border:1px solid var(--border-soft);border-radius:8px;
+    padding:9px 11px;font-family:var(--ui);font-size:13px;color:var(--fg);resize:vertical;
+    min-height:0;height:36px;background:#0e0e11;line-height:1.45;transition:.15s;}
+  .notes textarea::placeholder{color:#52525b;}
+  .notes textarea:focus{outline:none;border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-ghost);background:#101013;}
+
+  footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border-soft);
+    font-family:var(--mono);font-size:11px;color:var(--fg-faint);text-align:center;line-height:1.9;}
+
+  .synced{position:fixed;bottom:20px;right:20px;background:var(--card);
+    border:1px solid rgba(74,222,128,.4);color:var(--accent);font-family:var(--mono);
+    font-size:12px;font-weight:600;padding:9px 15px;border-radius:8px;opacity:0;
+    transform:translateY(6px);transition:.3s;pointer-events:none;display:flex;align-items:center;gap:8px;}
+  .synced:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 8px var(--accent);}
+  .synced.show{opacity:1;transform:translateY(0);}
+
+  #connBadge{position:fixed;bottom:20px;left:20px;display:flex;align-items:center;gap:7px;
+    font-family:var(--mono);font-size:11px;color:var(--fg-faint);pointer-events:none;}
+  #connDot{width:7px;height:7px;border-radius:50%;background:#52525b;flex:none;transition:.3s;}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  @media print{.controls,.howto,.synced,.progwrap,#connBadge{display:none}body{background:#fff;color:#000}}
+  @media (max-width:560px){
+    h1{font-size:26px}.stage-head{flex-wrap:wrap}.stage-when{width:100%;margin-left:32px}
+    .callout,.task-body,.notes{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="kick">Phase 1 Build Roadmap</p>
+  <h1>National Livestock Registry <span class="accent">— Pilot</span></h1>
+  <p class="lede">A solo-build plan for a working, demo-able pilot: scan an animal, register it, look it up, and run the butcher provenance check. Sequenced to kill the riskiest unknowns first.</p>
+</header>
+
+<div class="progwrap">
+  <div class="progmeta">
+    <span><span class="pct" id="pctTxt">0%</span> &nbsp;·&nbsp; <span id="cntTxt">0 / 0 tasks</span></span>
+    <span id="hrsTxt">~50–70 hrs · 6–8 wks part-time</span>
+  </div>
+  <div class="track"><div class="fill" id="fill"></div></div>
+</div>
+
+<div class="controls">
+  <button onclick="scrollTo({top:0})">Back to top</button>
+  <button onclick="resetAll()">Reset progress</button>
+  <span class="est">effort estimate · adjust as the build teaches you</span>
+</div>
+
+<div class="howto">
+  <h3>How to use this</h3>
+  <p>Your living plan — tick tasks as you finish, drop notes in any box, and everything syncs to your teammate in real time. Work the stages top to bottom; the order is deliberate.</p>
+  <p>Guiding logic: <b>prove the scary stuff before you build the easy stuff.</b> Scanner-to-phone and offline sync are the two things that can sink the pilot, so they come first, while changing course is still cheap. UI polish lands last, once the hard parts work.</p>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--blue)"></span> Decision — choose before proceeding</span>
+    <span><span class="dot" style="background:var(--amber)"></span> Watch out — known trap</span>
+    <span><span class="dot" style="background:var(--accent)"></span> Gate — don't pass until true</span>
+    <span><span class="dot" style="background:var(--fg-faint)"></span> Milestone</span>
+  </div>
+</div>
+
+<!-- STAGE 0 -->
+<div class="stage">
+  <div class="stage-head"><span class="stage-num">STAGE 0</span><h2>Decide &amp; set up</h2><span class="stage-when">Week 1 · ~6–9 hrs</span></div>
+  <div class="stage-rule"></div>
+  <p class="stage-why">Why first: three early choices shape everything downstream. Locking them now prevents expensive rewrites later. Don't write app code yet.</p>
+
+  <div class="callout decision">
+    <span class="ctag">Decision 1 — Buy the scanner now</span>
+    Order the handheld RFID scanner this week. Everything in Stage 1 needs the physical device in hand, and shipping is the longest pole in the tent. Pick one that explicitly supports <b>ISO FDX-B</b> chips and <b>Bluetooth Low Energy (BLE)</b> output to a phone.
+    <div class="branch">
+      <div>If budget is tight: buy one scanner + a handful of test chips only. Enough for all of Phase 1.</div>
+      <div>If unsure on model: ask the vet you'll pilot with what they already use, and match it.</div>
+    </div>
+  </div>
+
+  <div class="callout decision">
+    <span class="ctag">Decision 2 — Platform</span>
+    Android-first is almost certainly right (field reality in T&amp;T, easier hardware access, no app-store gatekeeping for a pilot). Confirm and move on.
+    <div class="branch">
+      <div>Android-first → React Native or Flutter, install via direct APK.</div>
+      <div>Only if pilot users are iPhone-heavy → reconsider, but expect more friction.</div>
+    </div>
+  </div>
+
+  <div class="callout decision">
+    <span class="ctag">Decision 3 — Online-only or offline-first?</span>
+    This changes the data model, so decide before building. Offline-first is the real-world answer but costs ~10–15 extra hours. For a <b>demo</b> you can start online-only and add sync at Stage 4.
+    <div class="branch">
+      <div><b>Recommended:</b> build online-only through Stage 3 to prove the concept, then layer offline in Stage 4. De-risks the demo without locking you out of sync.</div>
+    </div>
+  </div>
+
+  <div class="task" data-id="s0t1">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Order scanner + test chips</span><span class="task-hrs">1 hr</span></div>
+    <div class="task-body">Place the order today. Note the model and its SDK/Bluetooth docs link.
+      <div class="task-how"><b>How</b> — Search "ISO FDX-B BLE livestock RFID reader". Confirm it pairs to a phone over Bluetooth, not just shows a number on its own screen.</div></div>
+    <div class="notes"><label>Notes — model ordered, ETA</label><textarea data-note="s0t1" placeholder="…"></textarea></div>
+  </div>
+
+  <div class="task" data-id="s0t2">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Pick the stack &amp; create empty repo</span><span class="task-hrs">2–3 hrs</span></div>
+    <div class="task-body">Lock the toolchain so you're not re-deciding mid-build.
+      <ul><li>App: React Native (Expo bare workflow — you need native Bluetooth) or Flutter</li><li>Backend: one simple API — Node/Express or Python/FastAPI</li><li>Database: PostgreSQL (a free hosted tier is fine for the pilot)</li></ul>
+      <div class="task-how"><b>How</b> — Init the repo, push to GitHub, write a one-paragraph README stating the stack. This is your first agent-consistency anchor — every AI session reads it.</div></div>
+    <div class="notes"><label>Notes — stack chosen</label><textarea data-note="s0t2" placeholder="…"></textarea></div>
+  </div>
+
+  <div class="task" data-id="s0t3">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Stand up the database with the 3-table schema</span><span class="task-hrs">2–4 hrs</span></div>
+    <div class="task-body">The whole registry is three tables: <b>animals</b> (chip ID, species, sex, reg date), <b>owners</b> (name, location, contact), <b>transfers</b> (append-only log: animal, from, to, date). Add a <b>theft_flag</b> field on animals now — the butcher check needs it.
+      <div class="task-how"><b>How</b> — Have the AI generate the schema and migration from that description. Seed 5 fake animals so you have data to test against immediately.</div></div>
+    <div class="notes"><label>Notes</label><textarea data-note="s0t3" placeholder="…"></textarea></div>
+  </div>
+</div>
+
+<div class="gate">
+  <h3>Gate A — Foundations ready</h3>
+  <div class="crit">Don't start Stage 1 until all are true:</div>
+  <ul><li>Scanner is ordered with a known delivery date</li><li>Repo exists with the stack documented in the README</li><li>Database is live and returns your 5 seed animals from a query</li></ul>
+  <label class="gatecheck"><input type="checkbox" data-id="gateA"> Gate A passed — proceed to Stage 1</label>
+</div>
+
+<!-- STAGE 1 -->
+<div class="stage">
+  <div class="stage-head"><span class="stage-num">STAGE 1</span><h2>Prove the scanner talks to the phone</h2><span class="stage-when">Week 1–2 · ~10–18 hrs</span></div>
+  <div class="stage-rule"></div>
+  <p class="stage-why">Why now: the single highest-risk item in Phase 1. If the scanner won't reliably hand a chip number to your app, nothing else matters. Find out while you can still swap hardware.</p>
+
+  <div class="callout warn">
+    <span class="ctag">Watch out — the #1 time sink</span>
+    Bluetooth pairing on Android is fiddly to debug and there's no shortcut: you need the physical scanner and a real phone (emulators can't do Bluetooth). Budget double whatever you first estimate. This is the task most likely to blow your timeline.
+  </div>
+
+  <div class="task" data-id="s1t1">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Bare-bones app: connect to scanner, print the chip number</span><span class="task-hrs">8–15 hrs</span></div>
+    <div class="task-body">No UI polish. One screen, one button: "Connect", then scan a chip and show the raw number. That's the entire goal.
+      <div class="task-how"><b>How</b> — Use the scanner's own SDK if it has one. Otherwise a generic BLE library (react-native-ble-plx). Get the AI to write the connection handler, then iterate on the real device.</div></div>
+    <div class="notes"><label>Notes — what worked / what fought you</label><textarea data-note="s1t1" placeholder="…"></textarea></div>
+  </div>
+
+  <div class="task" data-id="s1t2">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Add manual ID entry as fallback</span><span class="task-hrs">2–3 hrs</span></div>
+    <div class="task-body">A text box to type a chip number by hand. Non-negotiable: scanners fail, batteries die, and the demo must never be blocked by hardware.
+      <div class="task-how"><b>How</b> — Trivial form, but wire it through the <i>same</i> code path as a scan so everything downstream treats typed and scanned IDs identically.</div></div>
+    <div class="notes"><label>Notes</label><textarea data-note="s1t2" placeholder="…"></textarea></div>
+  </div>
+</div>
+
+<div class="gate">
+  <h3>Gate B — Hardware de-risked</h3>
+  <div class="crit">The make-or-break gate. Don't build features on top until:</div>
+  <ul><li>You can scan a real chip and see its number in the app, repeatably</li><li>Manual entry works as a fallback</li></ul>
+  <div class="crit" style="margin-top:9px"><b>If you can't pass this after ~20 hrs:</b> stop and reconsider the scanner model or your BLE approach before sinking more time. This is the right place to change course.</div>
+  <label class="gatecheck"><input type="checkbox" data-id="gateB"> Gate B passed — the hard part works</label>
+</div>
+
+<div class="milestone" data-id="m1">
+  <span class="mtag">Milestone 1</span><span class="mtext">"It scans." — the core technical risk is dead.</span><span class="mstar">★</span>
+</div>
+
+<!-- STAGE 2 -->
+<div class="stage">
+  <div class="stage-head"><span class="stage-num">STAGE 2</span><h2>Connect the app to the registry</h2><span class="stage-when">Week 2–3 · ~12–20 hrs</span></div>
+  <div class="stage-rule"></div>
+  <p class="stage-why">Why now: with scanning proven, wire the three core actions to the database. Mostly straightforward CRUD — the calm stretch after the hard part.</p>
+
+  <div class="task" data-id="s2t1">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Build the API endpoints</span><span class="task-hrs">8–15 hrs</span></div>
+    <div class="task-body">Three to start: <b>register</b> an animal, <b>look up</b> by chip ID, and the <b>provenance check</b> (returns owner + theft flag in one call).
+      <div class="task-how"><b>How</b> — Let the AI scaffold all three from your schema, then test each with sample requests before touching the app. Append-only insert for transfers comes in Stage 3.</div></div>
+    <div class="notes"><label>Notes — endpoints done</label><textarea data-note="s2t1" placeholder="…"></textarea></div>
+  </div>
+
+  <div class="task" data-id="s2t2">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Register flow in the app</span><span class="task-hrs">8–12 hrs</span></div>
+    <div class="task-body">Scan → short form (species, sex, owner) → save to registry. Confirm the animal then appears on lookup.
+      <div class="task-how"><b>How</b> — Keep the form to 3–4 fields. Reuse the scan path from Stage 1 to capture the ID.</div></div>
+    <div class="notes"><label>Notes</label><textarea data-note="s2t2" placeholder="…"></textarea></div>
+  </div>
+
+  <div class="callout decision">
+    <span class="ctag">Decision 4 — Auth depth for the pilot</span>
+    How much login security does a 2-vet pilot need? More security = more hours and more demo friction.
+    <div class="branch">
+      <div><b>Recommended:</b> a simple shared login or per-user PIN. Enough to attribute actions, not a fortress.</div>
+      <div>Defer full role-based access (vet vs butcher vs admin) to Phase 2 — note it now so government reviewers see it's planned, not forgotten.</div>
+    </div>
+  </div>
+</div>
+
+<div class="gate">
+  <h3>Gate C — Round trip works</h3>
+  <ul><li>You can register a new animal from the app and look it up afterward</li><li>Data survives an app restart (it's really in the database, not just memory)</li></ul>
+  <label class="gatecheck"><input type="checkbox" data-id="gateC"> Gate C passed — proceed to Stage 3</label>
+</div>
+
+<!-- STAGE 3 -->
+<div class="stage">
+  <div class="stage-head"><span class="stage-num">STAGE 3</span><h2>The butcher provenance check</h2><span class="stage-when">Week 3–4 · ~5–9 hrs</span></div>
+  <div class="stage-rule"></div>
+  <p class="stage-why">Why now: the anchor use case and the heart of the pitch — the screen that proves the registry fights theft. Make it sharp; this is what you'll demo.</p>
+
+  <div class="task" data-id="s3t1">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Provenance check screen</span><span class="task-hrs">3–5 hrs</span></div>
+    <div class="task-body">Scan before slaughter → big, instant verdict: <b>green "Clear — not reported stolen"</b> with owner shown, or <b>red "⚠ Flagged / not registered — do not proceed"</b>. Readable across a room.
+      <div class="task-how"><b>How</b> — One screen, one scan, one decisive answer. Resist adding detail — clarity under pressure is the whole point.</div></div>
+    <div class="notes"><label>Notes</label><textarea data-note="s3t1" placeholder="…"></textarea></div>
+  </div>
+
+  <div class="task" data-id="s3t2">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Record-a-transfer flow (the ledger)</span><span class="task-hrs">3–5 hrs</span></div>
+    <div class="task-body">Scan → "transfer to [new owner]" → writes an <b>append-only</b> row. The old record is never overwritten, so full ownership history survives as evidence.
+      <div class="task-how"><b>How</b> — Insert-only, never update. Show the chain (current + prior owners) on the lookup screen to prove history is intact.</div></div>
+    <div class="notes"><label>Notes</label><textarea data-note="s3t2" placeholder="…"></textarea></div>
+  </div>
+
+  <div class="callout warn">
+    <span class="ctag">Watch out — credibility, not code</span>
+    For government, the theft flag is only as good as how an animal gets flagged. You don't have to build reporting in Phase 1, but have an answer ready: "a flag is set by [the owner / police / ministry] — Phase 2 builds the workflow." Decide who can flag before the demo, even if you fake the data for now.
+  </div>
+</div>
+
+<div class="milestone" data-id="m2">
+  <span class="mtag">Milestone 2</span><span class="mtext">"It catches a stolen animal." — the pitch has a live, working spine.</span><span class="mstar">★</span>
+</div>
+
+<!-- STAGE 4 -->
+<div class="stage">
+  <div class="stage-head"><span class="stage-num">STAGE 4</span><h2>Offline &amp; field-hardening</h2><span class="stage-when">Week 4–5 · ~8–15 hrs</span></div>
+  <div class="stage-rule"></div>
+  <p class="stage-why">Why now (and only now): you proved the concept online-first, so sync is an upgrade rather than a foundation. Skip if your demo will always have signal — but a real field pilot needs it.</p>
+
+  <div class="callout decision">
+    <span class="ctag">Decision 5 — Do you need offline for THIS demo?</span>
+    <div class="branch">
+      <div>Demo only, always online → skip Stage 4, note offline as Phase 2, jump to Stage 5.</div>
+      <div>Real field pilot in rural areas → build it; connectivity will not be reliable.</div>
+    </div>
+  </div>
+
+  <div class="task" data-id="s4t1">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Local queue + auto-sync</span><span class="task-hrs">8–15 hrs</span></div>
+    <div class="task-body">Scans and registrations save on the phone and upload automatically when connection returns. Show a "3 queued" indicator so the user trusts it.
+      <div class="task-how"><b>How</b> — Local store (SQLite/AsyncStorage) → sync queue → push on reconnect. Decide the conflict rule up front: last-write-wins is fine for a pilot.</div></div>
+    <div class="notes"><label>Notes</label><textarea data-note="s4t1" placeholder="…"></textarea></div>
+  </div>
+</div>
+
+<!-- STAGE 5 -->
+<div class="stage">
+  <div class="stage-head"><span class="stage-num">STAGE 5</span><h2>Polish, deploy &amp; demo prep</h2><span class="stage-when">Week 5–6 · ~6–11 hrs</span></div>
+  <div class="stage-rule"></div>
+  <p class="stage-why">Why last: a sharp first impression matters for a government pitch, but only after the substance works. Now make it look like the civic-ledger concept and get it onto a real phone.</p>
+
+  <div class="task" data-id="s5t1">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Apply the visual identity</span><span class="task-hrs">3–5 hrs</span></div>
+    <div class="task-body">Navy/white civic look, verification green, clear theft-flag red. Make the provenance verdict unmistakable.
+      <div class="task-how"><b>How</b> — Theme colors + spacing pass. Don't redesign flows — just dress what exists.</div></div>
+    <div class="notes"><label>Notes</label><textarea data-note="s5t1" placeholder="…"></textarea></div>
+  </div>
+
+  <div class="task" data-id="s5t2">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Deploy backend + build installable APK</span><span class="task-hrs">3–6 hrs</span></div>
+    <div class="task-body">Backend on a cheap host (Render/Railway/Fly). Produce an APK you can side-load onto pilot phones — no app store needed.
+      <div class="task-how"><b>How</b> — Managed host with a free/cheap tier. Test the APK on a phone that is NOT your dev machine before any demo.</div></div>
+    <div class="notes"><label>Notes — host + APK</label><textarea data-note="s5t2" placeholder="…"></textarea></div>
+  </div>
+
+  <div class="task" data-id="s5t3">
+    <div class="task-top"><input type="checkbox"><span class="task-title">Rehearse the demo script</span><span class="task-hrs">2–3 hrs</span></div>
+    <div class="task-body">A 5-minute flow: register → look up → butcher scans a clean animal (green) → butcher scans a flagged one (red). Seed the data so both outcomes are guaranteed.
+      <div class="task-how"><b>How</b> — Pre-load demo animals incl. one flagged. Run end-to-end 3× on the real phone. Have manual entry ready in case Bluetooth sulks live.</div></div>
+    <div class="notes"><label>Notes</label><textarea data-note="s5t3" placeholder="…"></textarea></div>
+  </div>
+</div>
+
+<div class="gate">
+  <h3>Gate D — Pilot-ready</h3>
+  <ul><li>Full demo runs end-to-end on a phone that isn't your dev machine</li><li>Both the clean and flagged outcomes are guaranteed by seeded data</li><li>Manual-entry fallback is tested and ready if hardware fails live</li></ul>
+  <label class="gatecheck"><input type="checkbox" data-id="gateD"> Gate D passed — ready for the vet / government partner</label>
+</div>
+
+<div class="milestone" data-id="m3">
+  <span class="mtag">Milestone 3</span><span class="mtext">"It's demo-ready." — Phase 1 complete. Take it to the partner.</span><span class="mstar">★</span>
+</div>
+
+<!-- NEXT -->
+<div class="stage">
+  <div class="stage-head"><span class="stage-num">NEXT</span><h2>What this sets up</h2><span class="stage-when">After the demo</span></div>
+  <div class="stage-rule"></div>
+  <p class="stage-why">A successful Stage 5 demo is your evidence for the Phase 2 conversation: roles &amp; permissions, the real theft-flag reporting workflow, the oversight dashboard, and hardening for evidentiary use. Don't build these now — a working pilot is what earns the mandate to build them.</p>
+  <div class="callout warn">
+    <span class="ctag">The standing risk to manage</span>
+    A one-person build is fine for a pilot, but a government partner will eventually ask: what happens if the builder walks away, where's the data backed up, what's the uptime. Keep the README current and the repo clean from day one — not for the code's sake, but so the project survives the question.
+  </div>
+</div>
+
+<footer>Living document · changes sync to all connected users in real time · open in any browser on the same network<br>Draft — June 2026 · update freely as the build teaches you things</footer>
+
+</div>
+
+<div class="synced" id="synced">Synced</div>
+
+<div id="connBadge">
+  <span id="connDot"></span>
+  <span id="connText">connecting…</span>
+</div>
+
+<script>
+const socket = io();
+let state = {};
+
+const syncedEl = document.getElementById("synced");
+let syncTimer;
+function flashSynced(){syncedEl.classList.add("show");clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncedEl.classList.remove("show"),1400);}
+
+function autoGrow(ta){ta.style.height="auto";ta.style.height=Math.max(36,ta.scrollHeight)+"px";}
+
+function updateProgress(){
+  const tasks=document.querySelectorAll(".task");
+  let done=0;tasks.forEach(c=>{if(c.querySelector("input").checked)done++;});
+  const total=tasks.length,pct=total?Math.round(done/total*100):0;
+  document.getElementById("fill").style.width=pct+"%";
+  document.getElementById("pctTxt").textContent=pct+"%";
+  document.getElementById("cntTxt").textContent=done+" / "+total+" tasks";
+}
+
+function applyState(s){
+  state=s||{};
+  document.querySelectorAll(".task").forEach(card=>{
+    const id=card.dataset.id,cb=card.querySelector("input[type=checkbox]");
+    cb.checked=!!state[id];card.classList.toggle("done",!!state[id]);
+  });
+  document.querySelectorAll(".gatecheck input[data-id]").forEach(cb=>{
+    cb.checked=!!state[cb.dataset.id];
+  });
+  document.querySelectorAll(".milestone").forEach(m=>{
+    m.classList.toggle("hit",!!state[m.dataset.id]);
+  });
+  document.querySelectorAll("textarea[data-note]").forEach(ta=>{
+    const id="note_"+ta.dataset.note;
+    ta.value=state[id]||"";autoGrow(ta);
+  });
+  updateProgress();
+}
+
+function applyUpdate(key,value){
+  state[key]=value;
+  const taskCard=document.querySelector(`.task[data-id="${key}"]`);
+  if(taskCard){
+    const cb=taskCard.querySelector("input[type=checkbox]");
+    cb.checked=value;taskCard.classList.toggle("done",value);
+    updateProgress();return;
+  }
+  const gateCb=document.querySelector(`.gatecheck input[data-id="${key}"]`);
+  if(gateCb){gateCb.checked=value;return;}
+  const ms=document.querySelector(`.milestone[data-id="${key}"]`);
+  if(ms){ms.classList.toggle("hit",value);return;}
+  if(key.startsWith("note_")){
+    const ta=document.querySelector(`textarea[data-note="${key.slice(5)}"]`);
+    if(ta){ta.value=value||"";autoGrow(ta);}
+  }
+}
+
+// Socket events
+socket.on("connect",()=>{
+  const dot=document.getElementById("connDot");
+  dot.style.background="var(--accent)";
+  dot.style.boxShadow="0 0 8px rgba(74,222,128,.5)";
+});
+socket.on("disconnect",()=>{
+  const dot=document.getElementById("connDot");
+  dot.style.background="var(--amber)";
+  dot.style.boxShadow="none";
+  document.getElementById("connText").textContent="disconnected — reconnecting…";
+});
+socket.on("full-state",s=>{applyState(s);});
+socket.on("update",({key,value})=>{applyUpdate(key,value);flashSynced();});
+socket.on("reset",()=>{applyState({});});
+socket.on("user-count",n=>{
+  document.getElementById("connText").textContent=n===1?"1 online":n+" online";
+});
+
+// Wire up interactions
+document.querySelectorAll(".task").forEach(card=>{
+  const id=card.dataset.id,cb=card.querySelector("input[type=checkbox]");
+  cb.addEventListener("change",()=>{
+    state[id]=cb.checked;card.classList.toggle("done",cb.checked);
+    updateProgress();flashSynced();
+    socket.emit("update",{key:id,value:cb.checked});
+  });
+});
+
+document.querySelectorAll(".gatecheck input[data-id]").forEach(cb=>{
+  cb.addEventListener("change",()=>{
+    state[cb.dataset.id]=cb.checked;
+    flashSynced();socket.emit("update",{key:cb.dataset.id,value:cb.checked});
+  });
+});
+
+document.querySelectorAll(".milestone").forEach(m=>{
+  const id=m.dataset.id;
+  m.title="Click to mark reached";
+  m.addEventListener("click",()=>{
+    const v=!state[id];state[id]=v;
+    m.classList.toggle("hit",v);flashSynced();
+    socket.emit("update",{key:id,value:v});
+  });
+});
+
+const noteTimers={};
+document.querySelectorAll("textarea[data-note]").forEach(ta=>{
+  const id="note_"+ta.dataset.note;
+  autoGrow(ta);
+  ta.addEventListener("input",()=>{
+    state[id]=ta.value;autoGrow(ta);
+    clearTimeout(noteTimers[id]);
+    noteTimers[id]=setTimeout(()=>{
+      socket.emit("update",{key:id,value:ta.value});
+      flashSynced();
+    },400);
+  });
+});
+
+function resetAll(){
+  if(confirm("Reset all progress, gates, and notes for everyone? This cannot be undone.")){
+    applyState({});socket.emit("reset");
+  }
+}
+</script>
+</body>
+</html>
